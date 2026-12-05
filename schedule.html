@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,62 +9,58 @@
 <body>
 <script src="data.js"></script>
 <script src="common.js"></script>
-<!-- REQ-04 weekly timetable, REQ-15 confirm and export to PDF -->
+
 <main>
-  <h1>My Weekly Schedule</h1>
-  <p id="summary"></p>
-  <div class="card table-box"><table id="timetable"></table></div>
-  <div class="card table-box">
-    <h2>Registered Courses</h2>
-    <table id="list"></table>
+  <div class="box">
+    <h2>My Weekly Schedule</h2>
+    <p id="info"></p>
+    <table id="week"></table>
   </div>
-  <button class="green" onclick="confirmSchedule()">Confirm schedule</button>
-  <button onclick="exportPdf()">Print / Save as PDF</button>
+  <div class="box">
+    <table id="list"></table>
+    <button onclick="confirmSchedule()">Confirm schedule</button>
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
 </main>
 
 <script>
-const user = startPage('student');
+var user = startPage("student");
+var days = ["Sun", "Mon", "Tue", "Wed", "Thu"];
 
-function render() {
-  const mine = user.registered.map(findCourse);
-  $('summary').textContent = `${user.name} | ${totalHours(user)} credit hours | ${user.confirmed ? 'Confirmed' : 'Not confirmed'}`;
+function show() {
+  get("info").textContent = user.name + " - " + totalHours(user) + " hours - " + (user.confirmed ? "Confirmed" : "Not confirmed");
 
-  // Build the table: one row for each hour, one column for each day
-  let html = '<tr><th>Time</th>' + DAYS.map(d => `<th>${d}</th>`).join('') + '</tr>';
-  for (let hour = 8; hour < 18; hour++) {
-    html += `<tr><th>${hour}:00</th>`;
-    for (const day of DAYS) {
-      const c = mine.find(c => c.days.includes(day) && hour >= c.start && hour < c.end);
-      html += c ? `<td class="class-cell">${esc(c.code)}</td>` : '<td></td>';
+  // weekly table: a row for every hour, a column for every day
+  var table = "<tr><th>Time</th><th>" + days.join("</th><th>") + "</th></tr>";
+  for (var hour = 8; hour < 18; hour++) {
+    table += "<tr><td>" + hour + ":00</td>";
+    for (var day of days) {
+      var code = user.courses.find(x => {
+        var c = getCourse(x);
+        return c.days.includes(day) && hour >= c.start && hour < c.end;
+      });
+      table += code ? '<td class="busy">' + code + "</td>" : "<td></td>";
     }
-    html += '</tr>';
+    table += "</tr>";
   }
-  $('timetable').innerHTML = html;
+  get("week").innerHTML = table;
 
-  $('list').innerHTML = mine.map(c => `
-    <tr>
-      <td>${esc(c.code)} - ${esc(c.name)}</td>
-      <td>${timeText(c)}</td>
-      <td>${c.hours} hours</td>
-      <td class="no-print">${actionButton(user, c)}</td>
-    </tr>`).join('') || '<tr><td>No registered courses yet.</td></tr>';
+  var list = "";
+  for (var code of user.courses) {
+    var c = getCourse(code);
+    list += `<tr><td>${c.code} - ${c.name}</td><td>${time(c)}</td><td>${button(user, c)}</td></tr>`;
+  }
+  get("list").innerHTML = list;
 }
 
 function confirmSchedule() {
-  if (totalHours(user) < MIN_HOURS) {       // REQ-09: minimum hours
-    return toast(`You need at least ${MIN_HOURS} credit hours to confirm.`, false);
-  }
+  if (totalHours(user) < 12) return alert("Minimum is 12 credit hours");
   user.confirmed = true;
-  notify(user, 'Your schedule was confirmed.');
+  notify(user, "Your schedule is confirmed");
   save();
-  render();
-  toast('Schedule confirmed');
+  show();
 }
-
-function exportPdf() {
-  window.print();   // choose "Save as PDF" in the print window
-}
-render();
+show();
 </script>
 </body>
 </html>

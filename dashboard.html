@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,32 +9,24 @@
 <body>
 <script src="data.js"></script>
 <script src="common.js"></script>
-<!-- Student Dashboard: summary cards and notifications (REQ-16) -->
+
 <main>
-  <h1 id="welcome"></h1>
-  <div class="grid" id="cards"></div>
-  <div class="card">
+  <div class="box" id="summary"></div>
+  <div class="box">
     <h2>Notifications</h2>
-    <div id="notifications"></div>
+    <ul id="messages"></ul>
   </div>
 </main>
 
 <script>
-const user = startPage('student');
+var user = startPage("student");
 
-$('welcome').textContent = 'Welcome, ' + user.name;
+get("summary").innerHTML = `<h2>Welcome ${user.name}</h2>
+  <p>Registered courses: ${user.courses.length}</p>
+  <p>Credit hours: ${totalHours(user)} (min 12, max 18)</p>
+  <p>Schedule: ${user.confirmed ? "Confirmed" : "Not confirmed"}</p>`;
 
-const card = (title, value) => `<div class="card"><div class="small">${title}</div><div class="number">${value}</div></div>`;
-$('cards').innerHTML =
-  card('Registered courses', user.registered.length) +
-  card(`Credit hours (min ${MIN_HOURS}, max ${MAX_HOURS})`, totalHours(user)) +
-  card('Waitlisted courses', db.courses.filter(c => c.waitlist.includes(user.id)).length) +
-  card('Schedule status', user.confirmed ? 'Confirmed' : 'Not confirmed') +
-  card('Registration', db.registrationOpen ? 'Open' : 'Closed');
-
-$('notifications').innerHTML = user.notifications
-  .map(n => `<p>${esc(n.message)} <span class="small">(${esc(n.date)})</span></p>`)
-  .join('') || '<p class="small">No notifications yet.</p>';
+for (var text of user.messages) get("messages").innerHTML += "<li>" + text + "</li>";
 </script>
 </body>
 </html>

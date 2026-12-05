@@ -1,33 +1,21 @@
-// Starting data. It is saved in the browser (localStorage), so there is no server.
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'];
-const MIN_HOURS = 12;
-const MAX_HOURS = 18;
-
-function course(code, name, dept, hours, instructor, days, start, end, capacity, prereqs, description) {
-  return { code, name, dept, hours, instructor, days, start, end, capacity, prereqs, description, waitlist: [] };
-}
-
-function student(id, name, email, passed, registered) {
-  return { id, role: 'student', name, email, password: '123456', phone: '', department: 'CS',
-           passed, registered, confirmed: false, notifications: [] };
-}
-
-const START_DATA = {
-  registrationOpen: true,
+// Starting data of the system
+var START = {
+  open: true,   // registration window
   users: [
-    { id: 1, role: 'admin', name: 'Admin', email: 'admin@uni.edu', password: 'admin123' },
-    student(2, 'Sara Ahmed', 'sara@uni.edu', ['CS101', 'MATH101'], []),
-    student(3, 'Omar Ali', 'omar@uni.edu', ['CS101'], ['CS202'])
+    { id: 1, role: "admin", name: "Admin", email: "admin@uni.edu", password: "admin123" },
+    { id: 2, role: "student", name: "Sara Ahmed", email: "sara@uni.edu", password: "123456",
+      phone: "", passed: ["CS101", "MATH101"], courses: [], confirmed: false, messages: [] },
+    { id: 3, role: "student", name: "Omar Ali", email: "omar@uni.edu", password: "123456",
+      phone: "", passed: ["CS101"], courses: ["CS202"], confirmed: false, messages: [] }
   ],
   courses: [
-    course('CS101', 'Introduction to Programming', 'CS', 3, 'Dr. Hany', ['Sun'], 8, 10, 30, [], 'Programming basics: variables, loops and functions.'),
-    course('CS201', 'Data Structures', 'CS', 3, 'Dr. Mona', ['Sun', 'Tue'], 10, 12, 30, ['CS101'], 'Arrays, lists, stacks, queues and trees.'),
-    course('CS202', 'Database Systems', 'CS', 3, 'Dr. Karim', ['Mon'], 10, 12, 1, ['CS101'], 'ERD, SQL and normalization.'),
-    course('CS301', 'Algorithms', 'CS', 3, 'Dr. Mona', ['Wed'], 12, 14, 25, ['CS201'], 'Sorting, searching and complexity.'),
-    course('SE301', 'Software Engineering', 'SE', 3, 'Dr. Nour', ['Tue'], 11, 13, 30, ['CS101'], 'Requirements, UML and testing.'),
-    course('MATH101', 'Calculus I', 'Math', 3, 'Dr. Samir', ['Mon'], 8, 10, 40, [], 'Limits, derivatives and integrals.'),
-    course('MATH201', 'Linear Algebra', 'Math', 3, 'Dr. Samir', ['Wed'], 8, 10, 40, ['MATH101'], 'Vectors and matrices.'),
-    course('IT210', 'Computer Networks', 'IT', 4, 'Dr. Laila', ['Thu'], 9, 12, 30, [], 'Network layers and protocols.'),
-    course('HU101', 'Technical Writing', 'HU', 2, 'Dr. Dina', ['Thu'], 13, 15, 50, [], 'Writing reports and documentation.')
+    { code: "CS101", name: "Programming", dept: "CS", hours: 3, doctor: "Dr. Hany", days: ["Sun"], start: 8, end: 10, seats: 30, needs: [], info: "Programming basics.", waiting: [] },
+    { code: "CS201", name: "Data Structures", dept: "CS", hours: 3, doctor: "Dr. Mona", days: ["Sun", "Tue"], start: 10, end: 12, seats: 30, needs: ["CS101"], info: "Lists, stacks and trees.", waiting: [] },
+    { code: "CS202", name: "Database Systems", dept: "CS", hours: 3, doctor: "Dr. Karim", days: ["Mon"], start: 10, end: 12, seats: 1, needs: ["CS101"], info: "ERD and SQL.", waiting: [] },
+    { code: "CS301", name: "Algorithms", dept: "CS", hours: 3, doctor: "Dr. Mona", days: ["Wed"], start: 12, end: 14, seats: 25, needs: ["CS201"], info: "Sorting and searching.", waiting: [] },
+    { code: "SE301", name: "Software Engineering", dept: "SE", hours: 3, doctor: "Dr. Nour", days: ["Tue"], start: 11, end: 13, seats: 30, needs: ["CS101"], info: "UML and testing.", waiting: [] },
+    { code: "MATH201", name: "Linear Algebra", dept: "Math", hours: 3, doctor: "Dr. Samir", days: ["Wed"], start: 8, end: 10, seats: 40, needs: ["MATH101"], info: "Vectors and matrices.", waiting: [] },
+    { code: "IT210", name: "Networks", dept: "IT", hours: 4, doctor: "Dr. Laila", days: ["Thu"], start: 9, end: 12, seats: 30, needs: [], info: "Network basics.", waiting: [] },
+    { code: "HU101", name: "Technical Writing", dept: "HU", hours: 2, doctor: "Dr. Dina", days: ["Thu"], start: 13, end: 15, seats: 50, needs: [], info: "Writing reports.", waiting: [] }
   ]
 };

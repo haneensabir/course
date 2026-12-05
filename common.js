@@ -1,150 +1,123 @@
-// Functions shared by all pages: storage, login, navigation and registration rules.
+// Code used by all pages
 
-// ---------- Storage ----------
-let db = JSON.parse(localStorage.getItem('crs_db')) || JSON.parse(JSON.stringify(START_DATA));
-function save() { localStorage.setItem('crs_db', JSON.stringify(db)); }
+// ---------- Save and load (in the browser) ----------
+var db = JSON.parse(localStorage.getItem("simpleDB")) || START;
+
+function save() {
+  localStorage.setItem("simpleDB", JSON.stringify(db));
+}
 save();
 
-// ---------- Helpers ----------
-const $ = id => document.getElementById(id);
-// Makes user text safe before putting it inside HTML
-const esc = text => String(text ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const findCourse = code => db.courses.find(c => c.code === code);
-const students = () => db.users.filter(u => u.role === 'student');
-const enrolledCount = code => students().filter(s => s.registered.includes(code)).length;
-const seatsLeft = c => c.capacity - enrolledCount(c.code);
-const totalHours = s => s.registered.reduce((sum, code) => sum + findCourse(code).hours, 0);
-const timeText = c => `${c.days.join(' & ')} ${c.start}:00 - ${c.end}:00`;
+// ---------- Small helpers ----------
+function get(id) { return document.getElementById(id); }
 
-function toast(message, ok = true) {
-  let box = $('toast');
-  if (!box) { box = document.createElement('div'); box.id = 'toast'; document.body.appendChild(box); }
-  box.textContent = message;
-  box.style.background = ok ? '#15803d' : '#b91c1c';
-  box.style.display = 'block';
-  clearTimeout(box.timer);
-  box.timer = setTimeout(() => box.style.display = 'none', 4000);
+// read an input, and remove < > so nobody can type HTML
+function value(id) { return get(id).value.replace(/[<>]/g, "").trim(); }
+
+function getCourse(code) { return db.courses.find(c => c.code == code); }
+function getStudents() { return db.users.filter(u => u.role == "student"); }
+function seatsLeft(c) { return c.seats - getStudents().filter(s => s.courses.includes(c.code)).length; }
+function time(c) { return c.days.join(", ") + " " + c.start + ":00 - " + c.end + ":00"; }
+
+function totalHours(s) {
+  var total = 0;
+  for (var code of s.courses) total += getCourse(code).hours;
+  return total;
 }
 
-// REQ-16: notifications
-function notify(s, message) {
-  s.notifications.unshift({ message, date: new Date().toLocaleString() });
-}
+// send a notification to a student
+function notify(s, text) { s.messages.unshift(text); }
 
-// ---------- Login and navigation ----------
-function currentUser() {
-  return db.users.find(u => u.id === Number(localStorage.getItem('crs_user')));
-}
-
+// ---------- Login and menu ----------
 function logout() {
-  localStorage.removeItem('crs_user');
-  location.href = 'index.html';
+  localStorage.removeItem("userId");
+  location.href = "index.html";
 }
 
-// Call at the top of every page: checks the role and draws the navigation bar
 function startPage(role) {
-  const user = currentUser();
-  if (!user || user.role !== role) {
-    location.replace('index.html');
-    throw new Error('Not logged in');
-  }
-  const links = role === 'admin'
-    ? [['admin-courses.html', 'Courses'], ['admin-students.html', 'Students']]
-    : [['dashboard.html', 'Dashboard'], ['courses.html', 'Courses'], ['schedule.html', 'My Schedule'], ['profile.html', 'Profile']];
-  const page = location.pathname.split('/').pop();
-  document.body.insertAdjacentHTML('afterbegin',
-    `<nav><strong>Course Registration</strong>
-      ${links.map(([url, text]) => `<a href="${url}" class="${url === page ? 'active' : ''}">${text}</a>`).join('')}
-      <a href="#" onclick="logout()">Logout (${esc(user.name)})</a></nav>`);
+  var user = db.users.find(u => u.id == localStorage.getItem("userId"));
+  if (!user || user.role != role) location.href = "index.html";
+
+  var menu = '<a href="dashboard.html">Dashboard</a><a href="courses.html">Courses</a>' +
+             '<a href="schedule.html">My Schedule</a><a href="profile.html">Profile</a>';
+  if (role == "admin") menu = '<a href="admin-courses.html">Courses</a><a href="admin-students.html">Students</a>';
+
+  document.body.insertAdjacentHTML("afterbegin", "<nav>" + menu + '<a href="#" onclick="logout()">Logout</a></nav>');
   return user;
 }
 
 // ---------- Registration rules ----------
-const overlap = (a, b) => a.days.some(d => b.days.includes(d)) && a.start < b.end && b.start < a.end;
+function isConflict(a, b) {
+  var sameDay = a.days.some(day => b.days.includes(day));
+  return sameDay && a.start < b.end && b.start < a.end;
+}
 
-// Returns the reason the student cannot take the course, or '' if allowed
+// returns the problem, or "" if the student can register
 function checkRules(s, c) {
-  if (!db.registrationOpen) return 'Registration window is closed.';
-  if (s.registered.includes(c.code)) return 'You are already registered in this course.';
-  if (s.passed.includes(c.code)) return 'You already passed this course.';
-  const missing = c.prereqs.filter(p => !s.passed.includes(p));          // REQ-07
-  if (missing.length) return 'Missing prerequisites: ' + missing.join(', ');
-  const clash = s.registered.map(findCourse).find(other => overlap(c, other)); // REQ-08
-  if (clash) return 'Time conflict with ' + clash.code;
-  if (totalHours(s) + c.hours > MAX_HOURS) return `You cannot exceed ${MAX_HOURS} credit hours.`; // REQ-09
-  return '';
-}
-
-function addCourse(s, c, message) {
-  s.registered.push(c.code);
-  s.confirmed = false;
-  c.waitlist = c.waitlist.filter(id => id !== s.id);
-  notify(s, message);
-}
-
-// REQ-03 + REQ-06: register
-function registerCourse(s, code) {
-  const c = findCourse(code);
-  let error = checkRules(s, c);
-  if (!error && seatsLeft(c) <= 0) error = 'Course is full. You can join the waitlist.';
-  if (error) {
-    notify(s, `Registration rejected for ${code}: ${error}`);
-    save();
-    return toast(error, false);
+  if (!db.open) return "Registration is closed";
+  if (s.courses.includes(c.code)) return "Already registered";
+  if (s.passed.includes(c.code)) return "You already passed this course";
+  for (var code of c.needs) {
+    if (!s.passed.includes(code)) return "Missing prerequisite " + code;
   }
-  addCourse(s, c, `Registration confirmed for ${code}.`);
-  save();
-  toast('Registered in ' + code);
+  for (var code of s.courses) {
+    if (isConflict(c, getCourse(code))) return "Time conflict with " + code;
+  }
+  if (totalHours(s) + c.hours > 18) return "Maximum is 18 credit hours";
+  return "";
 }
 
-// REQ-03: drop
-function dropCourse(s, code) {
-  if (!db.registrationOpen) return toast('Registration window is closed.', false);
-  s.registered = s.registered.filter(x => x !== code);
+function addToStudent(s, c) {
+  s.courses.push(c.code);
   s.confirmed = false;
-  notify(s, `You dropped ${code}.`);
-  fillSeats(findCourse(code));
-  save();
-  toast('Dropped ' + code);
+  c.waiting = c.waiting.filter(id => id != s.id);
+  notify(s, "You are registered in " + c.code);
 }
 
-// REQ-13: waitlist
+function register(s, code) {
+  var c = getCourse(code);
+  var problem = checkRules(s, c);
+  if (problem == "" && seatsLeft(c) <= 0) problem = "Course is full";
+
+  if (problem == "") addToStudent(s, c);
+  else notify(s, code + " rejected: " + problem);
+  save();
+  alert(problem || "Registered successfully");
+}
+
+function drop(s, code) {
+  if (!db.open) return alert("Registration is closed");
+  s.courses = s.courses.filter(x => x != code);
+  s.confirmed = false;
+  notify(s, "You dropped " + code);
+  fillSeats(getCourse(code));
+  save();
+}
+
+// ---------- Waitlist ----------
 function joinWaitlist(s, code) {
-  const c = findCourse(code);
-  const error = checkRules(s, c);
-  if (error) return toast(error, false);
-  if (!c.waitlist.includes(s.id)) c.waitlist.push(s.id);
-  notify(s, `You joined the waitlist of ${code}.`);
+  var c = getCourse(code);
+  var problem = checkRules(s, c);
+  if (problem != "") return alert(problem);
+  c.waiting.push(s.id);
+  notify(s, "You joined the waitlist of " + code);
   save();
-  toast('Added to waitlist');
 }
 
-function leaveWaitlist(s, code) {
-  const c = findCourse(code);
-  c.waitlist = c.waitlist.filter(id => id !== s.id);
-  save();
-  toast('Removed from waitlist');
-}
-
-// When seats open, enroll waiting students in order (skip those who break a rule)
+// when a seat is empty, register the next waiting student
 function fillSeats(c) {
-  if (!db.registrationOpen) return;
-  for (const id of [...c.waitlist]) {
-    if (seatsLeft(c) <= 0) break;
-    const s = db.users.find(u => u.id === id);
-    const error = checkRules(s, c);
-    if (error) notify(s, `A seat opened in ${c.code} but you were not enrolled: ${error}`);
-    else addCourse(s, c, `A seat opened: you were enrolled in ${c.code} from the waitlist.`);
+  for (var id of [...c.waiting]) {
+    var s = db.users.find(u => u.id == id);
+    if (seatsLeft(c) > 0 && checkRules(s, c) == "") addToStudent(s, c);
   }
 }
 
-// The Register / Drop / Waitlist button for a course
-function actionButton(s, c) {
-  const btn = (fn, text, color = '') =>
-    `<button class="${color}" onclick="${fn}(user, '${c.code}'); render()">${text}</button>`;
-  if (s.registered.includes(c.code)) return btn('dropCourse', 'Drop', 'red');
-  if (s.passed.includes(c.code)) return '<span class="small">Passed</span>';
-  if (c.waitlist.includes(s.id)) return btn('leaveWaitlist', 'Leave waitlist', 'gray');
-  if (seatsLeft(c) <= 0) return btn('joinWaitlist', 'Join waitlist', 'gray');
-  return btn('registerCourse', 'Register', 'green');
+// Register, Drop or Waitlist button
+function button(s, c) {
+  if (s.passed.includes(c.code)) return "Passed";
+  if (c.waiting.includes(s.id)) return "In waitlist";
+  var action = "register", text = "Register";
+  if (seatsLeft(c) <= 0) { action = "joinWaitlist"; text = "Join waitlist"; }
+  if (s.courses.includes(c.code)) { action = "drop"; text = "Drop"; }
+  return `<button onclick="${action}(user, '${c.code}'); show()">${text}</button>`;
 }

@@ -1,42 +1,13 @@
-/* Shared styles for all pages */
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: Segoe UI, Arial, sans-serif; background: #f3f5f9; color: #1f2937; line-height: 1.5; }
-
-nav { background: #1e3a8a; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
-nav strong { color: #fff; margin-right: auto; }
-nav a { color: #dbeafe; text-decoration: none; }
-nav a.active { color: #fff; border-bottom: 2px solid #fff; }
-
-main { max-width: 1050px; margin: 24px auto; padding: 0 16px; }
-h1 { margin-bottom: 16px; font-size: 24px; }
-h2 { margin-bottom: 10px; font-size: 18px; }
-
-.card { background: #fff; border-radius: 10px; padding: 20px; margin-bottom: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-.number { font-size: 30px; font-weight: bold; color: #1e3a8a; }
-.small { font-size: 13px; color: #6b7280; }
-
-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-input, select, textarea { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 12px; font: inherit; }
-
-button, .btn { background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; font: inherit; text-decoration: none; display: inline-block; margin: 2px; }
-.red { background: #dc2626; }
-.gray { background: #64748b; }
-.green { background: #15803d; }
-
-.table-box { overflow-x: auto; }
+body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; }
+nav { background: #1e3a8a; padding: 15px; }
+nav a { color: white; margin-right: 20px; text-decoration: none; }
+main { max-width: 1000px; margin: auto; padding: 20px; }
+.box { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; overflow-x: auto; }
+input, select { padding: 8px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+button { padding: 8px 14px; margin: 3px; background: #1d4ed8; color: white; border: 0; border-radius: 5px; cursor: pointer; }
 table { width: 100%; border-collapse: collapse; }
-th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
-th { background: #eff6ff; }
-.class-cell { background: #dbeafe; font-weight: 600; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+.busy { background: #dbeafe; }
 
-.login-box { max-width: 420px; margin: 40px auto; }
-
-#toast { position: fixed; bottom: 20px; right: 20px; max-width: 320px; padding: 12px 18px; border-radius: 8px; color: #fff; display: none; }
-
-/* Used when printing / saving the schedule as PDF */
-@media print {
-  nav, button, .btn, .no-print, #toast { display: none !important; }
-  body { background: #fff; }
-  .card { box-shadow: none; padding: 0; }
-}
+/* hide menu and buttons when saving as PDF */
+@media print { nav, button { display: none; } }

@@ -1,143 +1,125 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin - Courses</title>
+  <title>Admin Courses</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <script src="data.js"></script>
 <script src="common.js"></script>
-<!-- REQ-05 manage courses, REQ-12 manage capacity -->
+
 <main>
-  <h1>Manage Courses</h1>
-  <div class="card">
-    <b id="windowText"></b>
-    <button class="gray" onclick="toggleWindow()">Open / Close registration</button>
+  <div class="box">
+    <h2>Add / Edit Course</h2>
+    <p>To edit, press Edit in the table, change the fields, then press Save.</p>
+    <input id="code" placeholder="Code (example: CS400)">
+    <input id="name" placeholder="Name">
+    <input id="dept" placeholder="Department">
+    <input id="hours" type="number" placeholder="Credit hours">
+    <input id="doctor" placeholder="Instructor">
+    <input id="days" placeholder="Days (example: Sun,Tue)">
+    <input id="start" type="number" placeholder="Start hour (8 to 17)">
+    <input id="end" type="number" placeholder="End hour (9 to 18)">
+    <input id="seats" type="number" placeholder="Maximum seats">
+    <input id="needs" placeholder="Prerequisites (example: CS101,CS201)">
+    <input id="info" placeholder="Description">
+    <button onclick="saveCourse()">Save</button>
   </div>
-
-  <form class="card" id="courseForm">
-    <h2 id="formTitle">Add course</h2>
-    <div class="grid">
-      <div><label for="code">Code</label><input id="code" pattern="[A-Za-z0-9]+" title="Letters and numbers only" required></div>
-      <div><label for="name">Name</label><input id="name" required></div>
-      <div><label for="dept">Department</label><input id="dept" required></div>
-      <div><label for="hours">Credit hours</label><input id="hours" type="number" min="1" max="6" required></div>
-      <div><label for="instructor">Instructor</label><input id="instructor" required></div>
-      <div><label for="days">Days (e.g. Sun,Tue)</label><input id="days" required></div>
-      <div><label for="start">Start hour (8-17)</label><input id="start" type="number" min="8" max="17" required></div>
-      <div><label for="end">End hour (9-18)</label><input id="end" type="number" min="9" max="18" required></div>
-      <div><label for="capacity">Max seats</label><input id="capacity" type="number" min="1" required></div>
-      <div><label for="prereqs">Prerequisites (e.g. CS101,CS201)</label><input id="prereqs"></div>
-    </div>
-    <label for="description">Description</label><textarea id="description" required></textarea>
-    <button class="green">Save course</button>
-    <button type="button" class="gray" onclick="clearForm()">Clear</button>
-  </form>
-
-  <div class="card table-box">
-    <table>
-      <thead><tr><th>Code</th><th>Name</th><th>Schedule</th><th>Enrolled / Max</th><th>Waitlist</th><th>Actions</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
+  <div class="box">
+    <button onclick="openClose()">Open / Close registration</button>
+    <b id="status"></b>
+    <table id="table"></table>
   </div>
 </main>
 
 <script>
-startPage('admin');
-let editing = null;   // code of the course being edited
-const fields = ['code', 'name', 'dept', 'hours', 'instructor', 'days', 'start', 'end', 'capacity', 'prereqs', 'description'];
-const splitList = text => text.split(',').map(x => x.trim()).filter(x => x);
+startPage("admin");
+var fields = ["code", "name", "dept", "hours", "doctor", "days", "start", "end", "seats", "needs", "info"];
 
-function render() {
-  $('windowText').textContent = 'Registration is ' + (db.registrationOpen ? 'OPEN' : 'CLOSED');
-  $('rows').innerHTML = db.courses.map(c => `
-    <tr>
-      <td>${esc(c.code)}</td>
-      <td>${esc(c.name)}</td>
-      <td>${timeText(c)}</td>
-      <td>${enrolledCount(c.code)} / ${c.capacity}</td>
-      <td>${c.waitlist.length}</td>
+function show() {
+  get("status").textContent = db.open ? "Registration is OPEN" : "Registration is CLOSED";
+  var rows = "<tr><th>Code</th><th>Name</th><th>Time</th><th>Seats left / Max</th><th>Actions</th></tr>";
+  for (var c of db.courses) {
+    rows += `<tr><td>${c.code}</td><td>${c.name}</td><td>${time(c)}</td><td>${seatsLeft(c)} / ${c.seats}</td>
       <td><button onclick="editCourse('${c.code}')">Edit</button>
-          <button class="red" onclick="deleteCourse('${c.code}')">Delete</button></td>
-    </tr>`).join('');
-}
-
-function toggleWindow() {
-  db.registrationOpen = !db.registrationOpen;
-  db.courses.forEach(fillSeats);
-  save();
-  render();
-}
-
-function clearForm() {
-  editing = null;
-  $('courseForm').reset();
-  $('code').disabled = false;
-  $('formTitle').textContent = 'Add course';
+          <button onclick="deleteCourse('${c.code}')">Delete</button></td></tr>`;
+  }
+  get("table").innerHTML = rows;
 }
 
 function editCourse(code) {
-  const c = findCourse(code);
-  editing = code;
-  fields.forEach(f => $(f).value = Array.isArray(c[f]) ? c[f].join(',') : c[f]);
-  $('code').disabled = true;
-  $('formTitle').textContent = 'Edit ' + code;
-  $('formTitle').scrollIntoView();
+  var c = getCourse(code);
+  for (var f of fields) get(f).value = c[f];
+  scrollTo(0, 0);
 }
 
-$('courseForm').onsubmit = e => {
-  e.preventDefault();
-  const data = {};
-  fields.forEach(f => data[f] = $(f).value.trim());
-  data.code = data.code.toUpperCase();
-  ['hours', 'start', 'end', 'capacity'].forEach(f => data[f] = Number(data[f]));
-  data.days = splitList(data.days);
-  data.prereqs = splitList(data.prereqs.toUpperCase());
+// "a, b" becomes ["a", "b"]
+function toList(text) { return text.split(",").map(x => x.trim()).filter(x => x != ""); }
 
-  // Validation
-  if (!data.days.length || data.days.some(d => !DAYS.includes(d))) return toast('Days must be from: ' + DAYS.join(', '), false);
-  if (data.start >= data.end) return toast('End hour must be after start hour', false);
-  if (!editing && findCourse(data.code)) return toast('Course code already exists', false);
-  if (data.prereqs.some(p => p === data.code || !findCourse(p))) return toast('Prerequisites must be other existing course codes', false);
-  if (editing && data.capacity < enrolledCount(editing)) return toast('Max seats is less than the enrolled students', false);
+function saveCourse() {
+  var data = {};
+  for (var f of fields) data[f] = value(f);
+  data.code = data.code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  data.hours = Number(data.hours);
+  data.start = Number(data.start);
+  data.end = Number(data.end);
+  data.seats = Number(data.seats);
+  data.days = toList(data.days);
+  data.needs = toList(data.needs.toUpperCase());
 
-  if (editing) {
-    const c = findCourse(editing);
-    const timeChanged = timeText(c) !== timeText({ ...c, ...data });
-    Object.assign(c, data);
-    students().filter(s => s.registered.includes(c.code)).forEach(s => {
-      const clash = s.registered.map(findCourse).find(o => o !== c && overlap(c, o));
-      if (timeChanged) s.confirmed = false;
-      notify(s, `${c.code} was updated: ${timeText(c)}.` + (clash ? ` Warning: it now conflicts with ${clash.code}.` : ''));
-    });
-    fillSeats(c);
-  } else {
-    db.courses.push({ ...data, waitlist: [] });
+  if (!data.code || !data.name || data.hours < 1 || data.seats < 1) return alert("Fill code, name, hours and seats");
+  if (data.days.length == 0 || data.days.some(d => !["Sun", "Mon", "Tue", "Wed", "Thu"].includes(d))) return alert("Days: Sun,Mon,Tue,Wed,Thu");
+  if (data.start < 8 || data.end > 18 || data.start >= data.end) return alert("Check start and end hours");
+  if (data.needs.some(x => x == data.code || !getCourse(x))) return alert("Prerequisite course not found");
+
+  var old = getCourse(data.code);
+  if (old) {                      // update
+    var taken = old.seats - seatsLeft(old);
+    if (data.seats < taken) return alert("Seats are less than registered students");
+    var timeChanged = time(old) != time(data);
+    Object.assign(old, data);
+    for (var s of getStudents()) {
+      if (!s.courses.includes(old.code)) continue;
+      notify(s, old.code + " was updated, time: " + time(old));
+      if (timeChanged) {
+        s.confirmed = false;
+        if (s.courses.some(x => x != old.code && isConflict(old, getCourse(x))))
+          notify(s, "Warning: " + old.code + " now has a time conflict");
+      }
+    }
+    fillSeats(old);
+  } else {                        // add new
+    data.waiting = [];
+    db.courses.push(data);
   }
   save();
-  clearForm();
-  render();
-  toast('Course saved');
-};
+  show();
+  alert("Course saved");
+}
 
 function deleteCourse(code) {
-  if (!confirm('Delete ' + code + '?')) return;
-  students().forEach(s => {
-    if (s.registered.includes(code) || findCourse(code).waitlist.includes(s.id)) {
-      if (s.registered.includes(code)) s.confirmed = false;
-      s.registered = s.registered.filter(x => x !== code);
-      notify(s, `Course ${code} was removed by the admin.`);
-    }
-  });
-  db.courses = db.courses.filter(c => c.code !== code);
-  db.courses.forEach(c => c.prereqs = c.prereqs.filter(p => p !== code));
+  if (!confirm("Delete " + code + "?")) return;
+  var deleted = getCourse(code);
+  for (var s of getStudents()) {
+    if (s.courses.includes(code) || deleted.waiting.includes(s.id)) notify(s, code + " was removed");
+    if (s.courses.includes(code)) s.confirmed = false;
+    s.courses = s.courses.filter(x => x != code);
+  }
+  db.courses = db.courses.filter(c => c.code != code);
+  for (var c of db.courses) c.needs = c.needs.filter(x => x != code);
   save();
-  clearForm();
-  render();
+  show();
 }
-render();
+
+function openClose() {
+  db.open = !db.open;
+  for (var c of db.courses) fillSeats(c);
+  save();
+  show();
+}
+show();
 </script>
 </body>
 </html>
