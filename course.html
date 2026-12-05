@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Course Details</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<!-- REQ-02: course details, REQ-06 seats, REQ-07 prerequisites -->
+<main>
+  <div class="card" id="details"></div>
+  <a href="courses.html">Back to courses</a>
+</main>
+
+<script>
+const user = startPage('student');
+const code = new URLSearchParams(location.search).get('code');
+
+function render() {
+  const c = findCourse(code);
+  if (!c) return $('details').textContent = 'Course not found.';
+  const prereqs = c.prereqs.map(p => `${esc(p)} (${user.passed.includes(p) ? 'passed' : 'not passed'})`).join(', ');
+  $('details').innerHTML = `
+    <h1>${esc(c.code)} - ${esc(c.name)}</h1>
+    <p>${esc(c.description)}</p>
+    <p><b>Department:</b> ${esc(c.dept)}</p>
+    <p><b>Credit hours:</b> ${c.hours}</p>
+    <p><b>Instructor:</b> ${esc(c.instructor)}</p>
+    <p><b>Schedule:</b> ${timeText(c)}</p>
+    <p><b>Prerequisites:</b> ${prereqs || 'None'}</p>
+    <p><b>Seats left:</b> ${seatsLeft(c)} of ${c.capacity} (waitlist: ${c.waitlist.length})</p>
+    ${actionButton(user, c)}`;
+}
+render();
+</script>
+</body>
+</html>

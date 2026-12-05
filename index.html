@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<!-- REQ-01: Login and Sign Up -->
+<main class="login-box">
+  <h1>Course Registration System</h1>
+
+  <form class="card" id="loginForm">
+    <h2>Login</h2>
+    <label for="role">Login as</label>
+    <select id="role">
+      <option value="student">Student</option>
+      <option value="admin">Admin</option>
+    </select>
+    <label for="email">Email</label><input id="email" type="email" required>
+    <label for="password">Password</label><input id="password" type="password" required>
+    <button>Login</button>
+    <p class="small">Student: sara@uni.edu / 123456<br>Admin: admin@uni.edu / admin123</p>
+  </form>
+
+  <form class="card" id="signupForm">
+    <h2>New student? Sign Up</h2>
+    <label for="newName">Full name</label><input id="newName" required>
+    <label for="newEmail">Email</label><input id="newEmail" type="email" required>
+    <label for="newPassword">Password (6+ characters)</label><input id="newPassword" type="password" minlength="6" required>
+    <button class="green">Create account</button>
+  </form>
+</main>
+
+<script>
+function enter(user) {
+  localStorage.setItem('crs_user', user.id);
+  location.href = user.role === 'admin' ? 'admin-courses.html' : 'dashboard.html';
+}
+
+$('loginForm').onsubmit = e => {
+  e.preventDefault();
+  const email = $('email').value.trim().toLowerCase();
+  const user = db.users.find(u => u.email === email && u.password === $('password').value && u.role === $('role').value);
+  if (!user) return toast('Wrong email, password or account type', false);
+  enter(user);
+};
+
+$('signupForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('newName').value.trim();
+  const email = $('newEmail').value.trim().toLowerCase();
+  if (!name) return toast('Name is required', false);
+  if (db.users.some(u => u.email === email)) return toast('Email is already used', false);
+  const s = student(Date.now(), name, email, [], []);
+  s.password = $('newPassword').value;
+  db.users.push(s);
+  save();
+  enter(s);
+};
+</script>
+</body>
+</html>

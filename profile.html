@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<!-- REQ-14: update personal information and change password -->
+<main>
+  <h1>My Profile</h1>
+  <form class="card" id="infoForm">
+    <h2>Personal information</h2>
+    <label for="name">Full name</label><input id="name" required>
+    <label for="email">Email</label><input id="email" type="email" required>
+    <label for="phone">Phone</label><input id="phone" type="tel">
+    <button>Save changes</button>
+  </form>
+
+  <form class="card" id="passwordForm">
+    <h2>Change password</h2>
+    <label for="oldPassword">Current password</label><input id="oldPassword" type="password" required>
+    <label for="newPassword">New password (6+ characters)</label><input id="newPassword" type="password" minlength="6" required>
+    <button>Change password</button>
+  </form>
+
+  <div class="card" id="record"></div>
+</main>
+
+<script>
+const user = startPage('student');
+
+$('name').value = user.name;
+$('email').value = user.email;
+$('phone').value = user.phone;
+$('record').innerHTML = `<h2>Academic record</h2><p>Department: ${esc(user.department)}</p>
+  <p>Passed courses: ${esc(user.passed.join(', ')) || 'None'}</p>`;
+
+$('infoForm').onsubmit = e => {
+  e.preventDefault();
+  const email = $('email').value.trim().toLowerCase();
+  if (db.users.some(u => u.id !== user.id && u.email === email)) return toast('Email is already used', false);
+  user.name = $('name').value.trim() || user.name;
+  user.email = email;
+  user.phone = $('phone').value.trim();
+  save();
+  toast('Profile saved');
+};
+
+$('passwordForm').onsubmit = e => {
+  e.preventDefault();
+  if ($('oldPassword').value !== user.password) return toast('Current password is wrong', false);
+  user.password = $('newPassword').value;
+  save();
+  e.target.reset();
+  toast('Password changed');
+};
+</script>
+</body>
+</html>
